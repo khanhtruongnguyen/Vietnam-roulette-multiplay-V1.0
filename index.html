@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔫 Cò Quay Nga - Russian Roulette</title>
+    <meta name="description" content="Trò chơi Cò Quay Nga cho 2 người chơi với hệ thống lá bài kỹ năng">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen active">
+        <div class="start-content">
+            <div class="logo-container">
+                <div class="revolver-icon">🔫</div>
+                <h1 class="game-title">CÒ QUAY NGA</h1>
+                <p class="subtitle">RUSSIAN ROULETTE</p>
+            </div>
+            <div class="player-setup">
+                <div class="setup-controls">
+                    <label for="player-count">Số lượng người chơi:</label>
+                    <select id="player-count" onchange="updateNameInputs()">
+                        <option value="3">3 Người</option>
+                        <option value="4">4 Người</option>
+                        <option value="5">5 Người</option>
+                    </select>
+                </div>
+                <div id="name-inputs-container" class="name-inputs-grid">
+                    <!-- Name inputs injected by JS -->
+                </div>
+            </div>
+            <div class="penalty-input-group">
+                <label for="penalty-text">⚠️ Hình phạt cho người thua</label>
+                <input type="text" id="penalty-text" placeholder="Nhập hình phạt..." maxlength="80">
+            </div>
+            <button id="start-btn" class="btn-start" onclick="startGame()">
+                <span class="btn-text">BẮT ĐẦU</span>
+                <span class="btn-glow"></span>
+            </button>
+            <div class="rules-toggle" onclick="toggleRules()">📖 Luật chơi</div>
+            <div id="rules-panel" class="rules-panel hidden">
+                <h3>📜 Luật chơi</h3>
+                <ul>
+                    <li>Mỗi người chơi có <strong>3 mạng</strong></li>
+                    <li>Súng ổ quay 6 viên, bắt đầu với 1 viên đạn ngẫu nhiên</li>
+                    <li>Lượt của bạn → bạn <strong>bắn đối phương</strong></li>
+                    <li>Mỗi lượt rút <strong>1 lá bài</strong>, tích lũy tối đa <strong>7 lá</strong></li>
+                    <li>Sử dụng lá bài <strong>trước khi bắn</strong></li>
+                    <li>Nhấn <strong>"BẮN"</strong> để kéo cò!</li>
+                </ul>
+                <h3>🃏 Các lá bài</h3>
+                <ul>
+                    <li>🤣 <strong>Cưa súng</strong> — Bắn gây 2 sát thương</li>
+                    <li>💣 <strong>Cường súng</strong> — Bắn gây 3 sát thương</li>
+                    <li>💚 <strong>Hồi máu</strong> — Hồi 1 máu</li>
+                    <li>🛡️ <strong>Giáp</strong> — Hồi 1 giáp (đỡ sát thương trước khi mất máu)</li>
+                    <li>⏭️ <strong>Skip lượt</strong> — Đối thủ mất lượt</li>
+                    <li>➕ <strong>Nạp thêm đạn</strong> — Thêm 1 viên đạn vào ổ</li>
+                    <li>➖ <strong>Rút đạn</strong> — Rút bớt 1 viên đạn khỏi ổ</li>
+                    <li>🤏 <strong>Lấy bài</strong> — Chọn 1 lá từ tay đối thủ <em>(hiếm)</em></li>
+                    <li>🎯 <strong>Bách trúng</strong> — 95% bắn trúng <em>(hiếm)</em></li>
+                    <li>🗡️ <strong>Xuyên giáp</strong> — Bắn thẳng vào máu gốc <em>(hiếm)</em></li>
+                    <li>💢 <strong>Quyết tử</strong> — Nạp full 6 viên đạn vào súng <em>(hiếm)</em></li>
+                    <li>💨 <strong>Chạy trốn</strong> — Rút toàn bộ đạn ra khỏi súng</li>
+                    <li>🔩 <strong>Phá giáp</strong> — Phá toàn bộ giáp của đối thủ</li>
+                    <li>🩸 <strong>Huyết tế</strong> — Cả 2 người về còn 1 máu <em>(hiếm)</em></li>
+                    <li>🔥 <strong>Đốt cháy</strong> — Cả 2 người mất sạch bài <em>(cực hiếm)</em></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <div class="round-info">VÒNG <span id="round-num">1</span></div>
+            <div class="penalty-banner" id="penalty-banner"></div>
+        </div>
+
+        <div class="game-arena">
+            <!-- Dynamic player panels will be injected here -->
+            <div id="players-container-top" class="players-row"></div>
+
+            <!-- Center: Revolver -->
+            <div class="center-area">
+                <div class="turn-indicator" id="turn-indicator">
+                    <span id="turn-text">Lượt của Người chơi 1</span>
+                </div>
+
+                <div class="revolver-container" id="revolver-container">
+                    <div class="cylinder" id="cylinder">
+                        <div class="chamber" data-index="0"></div>
+                        <div class="chamber" data-index="1"></div>
+                        <div class="chamber" data-index="2"></div>
+                        <div class="chamber" data-index="3"></div>
+                        <div class="chamber" data-index="4"></div>
+                        <div class="chamber" data-index="5"></div>
+                        <div class="cylinder-center"></div>
+                    </div>
+                    <div class="chamber-info">
+                        <span id="bullet-count">🔴 1 viên đạn</span>
+                        <span id="chamber-position">Vị trí: 1/6</span>
+                    </div>
+                </div>
+
+                <div class="action-area">
+                    <div class="card-actions" id="card-actions">
+                        <!-- Card buttons will be injected here -->
+                    </div>
+                    <button id="shoot-btn" class="btn-shoot" onclick="promptShoot()">
+                        <span class="shoot-icon">💥</span>
+                        <span>BẮN</span>
+                    </button>
+                </div>
+
+                <div class="game-log" id="game-log">
+                    <div class="log-entry">🎮 Trò chơi bắt đầu! Chúc may mắn!</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen">
+        <div class="gameover-content">
+            <div class="trophy">🏆</div>
+            <h1 id="winner-text">Người chiến thắng!</h1>
+            <p id="winner-subtitle">đã sống sót!</p>
+            <div class="gameover-stats" id="gameover-stats"></div>
+            <div class="penalty-display" id="penalty-display"></div>
+            <button class="btn-restart" onclick="restartGame()">
+                <span>🔄 CHƠI LẠI</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay effects -->
+    <div id="shot-overlay" class="shot-overlay"></div>
+    <div id="blood-overlay" class="blood-overlay"></div>
+
+    <!-- Target Selection Modal -->
+    <div id="target-selection-overlay" class="steal-overlay hidden">
+        <div class="steal-modal">
+            <div class="steal-header">
+                <h3 id="target-modal-title">CHỌN MỤC TIÊU</h3>
+                <button class="btn-close-steal" onclick="closeTargetModal()">✖</button>
+            </div>
+            <div class="steal-cards" id="target-list">
+                <!-- Target buttons injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="sounds.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
